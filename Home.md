@@ -2,6 +2,9 @@ Welcome to the gpgpu-loadbalancerx wiki!
 
 # How To Use Load Balancer X?
 
+- include the single-header header-only library ```LoadBalancerX.h```
+- Use the -std=C++1y compiler flag for Eclipse (with g++ compiler in Ubuntu)
+- Use the -lpthread linker flag for Eclipse (with g++ linker in Ubuntu)
 
 ## Define a device state class of your own
 
