@@ -15,10 +15,74 @@ public:
 };
 ```
 
-## Create a load balancer from class ```LoadBalanceLib::LoadBalancerX```
+## Define a grain state class of your own
+
+The class can contain any information about device or grain itself to be able to coordinate any compute/copy command later.
 
 ```C++
+// necessary grain state information
+class GrainState
+{
+public:
+	GrainState():whichGpuComputedMeLastTime(-1){}
+	int whichGpuComputedMeLastTime;
 
+	// just simulating a GPU's video-memory buffer
+	std::map<int,std::vector<float>> cudaInputDevice;
+	std::map<int,std::vector<float>> cudaOutputDevice;
+};
 ```
 
+## Create load balancer instance from class ```LoadBalanceLib::LoadBalancerX```
 
+```C++
+LoadBalanceLib::LoadBalancerX<DeviceState, GrainState> lb;
+```
+LoadBalancerX class instance can be freely copied&moved to anywhere as all its fields are unified with any clone of it through smart pointers.
+
+## Add grains to load balancer instance
+
+Grains of unit work that are tradable between devices. Trading grains optimizes run-time. Any added grain will be re-used in each lb.run() call so addWork() only required for once per grain.
+
+Creating a grain:
+```C++
+auto grain = LoadBalanceLib::GrainOfWork<DeviceState, GrainState>(
+			lambdaFunctionForInitialization,
+			lambdaFunctionForHostToDeviceCopy,
+			lambdaFunctionForCompute,
+			lambdaFunctionForDeviceToHostCopy,
+			lambdaFunctionForSynchronization
+);
+```
+Synchronization lambda must contain synchronization commands for current grain (to synchronize between host and selected device but not necessarily whole device, maybe only single stream of device)
+
+All lambda functions given have to be this type:
+```C++
+std::function<DeviceState, GrainState&>
+```
+
+Adding grain to load balancer:
+
+```C++
+lb.addWork(grain);
+```
+
+## Add devices to load balancer instance
+
+Creating device instance:
+
+Following line create a device with device state of gpu-id = 0
+```C++
+auto device = LoadBalanceLib::ComputeDevice<DeviceState>({0});
+```
+
+Adding device instance to the load balancer instance:
+```C++
+lb.addDevice(device);
+```
+
+## Run the load balancer
+
+```C++
+size_t elapsedNanoSeconds = lb.run();
+```
