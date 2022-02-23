@@ -85,4 +85,8 @@ lb.addDevice(device);
 
 ```C++
 size_t elapsedNanoSeconds = lb.run();
+// optionally check the current work distribution in percentages
+auto performances = lb.getRelativePerformancesOfDevices();
+for(auto p:performances)
+    std::cout<<p<<"% "; 
 ```
