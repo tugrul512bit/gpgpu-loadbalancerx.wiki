@@ -1,3 +1,5 @@
+Requires 3 GPUs to work.
+
 ```C++
 /**
  * Copyright 1993-2015 NVIDIA Corporation.  All rights reserved.
@@ -127,8 +129,8 @@ main(void) {
          },
          [ & , i](DeviceState gpu, GrainState & grain) {
             cudaSetDevice(gpu.gpuId); // load-balancer can send this grain to any gpu, so use it
-            cudaMemcpy(grain.d_A[gpu.gpuId], h_A + i, numElementsPerGrain * sizeof(float), cudaMemcpyHostToDevice);
-            cudaMemcpy(grain.d_B[gpu.gpuId], h_B + i, numElementsPerGrain * sizeof(float), cudaMemcpyHostToDevice);
+            cudaMemcpyAsync(grain.d_A[gpu.gpuId], h_A + i, numElementsPerGrain * sizeof(float), cudaMemcpyHostToDevice);
+            cudaMemcpyAsync(grain.d_B[gpu.gpuId], h_B + i, numElementsPerGrain * sizeof(float), cudaMemcpyHostToDevice);
          },
          [ & , i](DeviceState gpu, GrainState & grain) {
             int threadsPerBlock = numElementsPerGrain;
@@ -136,7 +138,7 @@ main(void) {
             vectorAdd << < blocksPerGrid, threadsPerBlock >>> (grain.d_A[gpu.gpuId], grain.d_B[gpu.gpuId], grain.d_C[gpu.gpuId], numElements - i);
          },
          [ & , i](DeviceState gpu, GrainState & grain) {
-            cudaMemcpy(h_C + i, grain.d_C[gpu.gpuId], numElementsPerGrain * sizeof(float), cudaMemcpyDeviceToHost);
+            cudaMemcpyAsync(h_C + i, grain.d_C[gpu.gpuId], numElementsPerGrain * sizeof(float), cudaMemcpyDeviceToHost);
          },
          [ & , i](DeviceState gpu, GrainState & grain) {
             cudaDeviceSynchronize();
