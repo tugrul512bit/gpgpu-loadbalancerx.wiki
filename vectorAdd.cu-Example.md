@@ -85,19 +85,20 @@ main(void) {
    class GrainState {
       public:
          int offset;
-      int range;
-      std::map < int, float * > d_A;
-      std::map < int, float * > d_B;
-      std::map < int, float * > d_C;
-      ~GrainState() {
-         for (auto a: d_A)
-            cudaFree(a.second);
-         for (auto b: d_B)
-            cudaFree(b.second);
-         for (auto c: d_C)
-            cudaFree(c.second);
+         int range;
+         std::map < int, float * > d_A;
+         std::map < int, float * > d_B;
+         std::map < int, float * > d_C;
 
-      }
+         // free any per-device allocations made in the load-balancing (some grains may not allocate in all devices if they stay in 1 gpu)
+         ~GrainState() {
+            for (auto a: d_A)
+               cudaFree(a.second);
+            for (auto b: d_B)
+               cudaFree(b.second);
+            for (auto c: d_C)
+               cudaFree(c.second);
+         }
    };
 
    class DeviceState {
@@ -125,7 +126,7 @@ main(void) {
             cudaMalloc((void ** ) & grain.d_C[gpu.gpuId], numElementsPerGrain * sizeof(float));
          },
          [ & , i](DeviceState gpu, GrainState & grain) {
-            cudaSetDevice(gpu.gpuId);
+            cudaSetDevice(gpu.gpuId); // load-balancer can send this grain to any gpu, so use it
             cudaMemcpy(grain.d_A[gpu.gpuId], h_A + i, numElementsPerGrain * sizeof(float), cudaMemcpyHostToDevice);
             cudaMemcpy(grain.d_B[gpu.gpuId], h_B + i, numElementsPerGrain * sizeof(float), cudaMemcpyHostToDevice);
          },
