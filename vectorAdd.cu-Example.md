@@ -1,4 +1,4 @@
-Requires 3 GPUs to work. Devices with more async copy engines tend to get more grains (C=A+B is bandwidth bottlenecked).
+Requires 3 GPUs to work. Here, devices with more async-copy-engines tend to get more grains because C=A+B operation is bandwidth bottlenecked. For more compute-to-data ratio algorithms, devices with more pipelines get more grains.
 
 ```C++
 /**
@@ -151,7 +151,11 @@ main(void) {
    // run 100 times
    for (int i = 0; i < 100; i++) {
       size_t nanoseconds = lb.run();
-      std::cout << nanoseconds << "ns" << std::endl;
+    	auto vec = lb.getRelativePerformancesOfDevices();
+    	for(auto v:vec)
+    		std::cout<<v<<" ";
+    	std::cout<<std::endl;
+    	std::cout<<nanoseconds<<"ns"<<std::endl;
    }
 
    for (int i = 0; i < numElements; ++i) {
