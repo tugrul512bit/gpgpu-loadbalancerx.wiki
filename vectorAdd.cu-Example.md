@@ -1,4 +1,4 @@
-Requires 3 GPUs to work.
+Requires 3 GPUs to work. Devices with more async copy engines tend to get more grains (C=A+B is bandwidth bottlenecked).
 
 ```C++
 /**
