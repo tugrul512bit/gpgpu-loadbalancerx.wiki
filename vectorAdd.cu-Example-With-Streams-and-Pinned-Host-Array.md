@@ -2,6 +2,7 @@ Same as non-stream version, it requires 3 GPUs and launches each GPU's grains in
 
 ```C++
 /**
+/**
  * Copyright 1993-2015 NVIDIA Corporation.  All rights reserved.
  *
  * Please refer to the NVIDIA end user license agreement (EULA) associated
@@ -58,9 +59,9 @@ main(void)
     int numElementsPerGrain = 50000;
     size_t size = numElements * sizeof(float);
 
-    float *h_A = (float *)malloc(size);
-    float *h_B = (float *)malloc(size);
-    float *h_C = (float *)malloc(size);
+    float *h_A; cudaMallocHost((void**)&h_A,size);
+    float *h_B; cudaMallocHost((void**)&h_B,size);
+    float *h_C; cudaMallocHost((void**)&h_C,size);
 
 
     for (int i = 0; i < numElements; ++i)
@@ -205,9 +206,9 @@ main(void)
     	std::cout<<zz<<"% ";
     }
     std::cout<<std::endl;
-    free(h_A);
-    free(h_B);
-    free(h_C);
+    cudaFreeHost(h_A);
+    cudaFreeHost(h_B);
+    cudaFreeHost(h_C);
 
     return 0;
 }
