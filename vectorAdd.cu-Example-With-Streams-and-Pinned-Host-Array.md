@@ -2,7 +2,6 @@ Same as non-stream version, it requires 3 GPUs and launches each GPU's grains in
 
 ```C++
 /**
-/**
  * Copyright 1993-2015 NVIDIA Corporation.  All rights reserved.
  *
  * Please refer to the NVIDIA end user license agreement (EULA) associated
