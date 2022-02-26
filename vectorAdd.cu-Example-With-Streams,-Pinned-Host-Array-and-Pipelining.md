@@ -1,4 +1,4 @@
-Same as non-stream version, it requires 3 GPUs and launches each GPU's grains in parallel on their own streams.
+Same as non-stream version, it requires 3 GPUs and launches each GPU's grains in parallel on their own streams, with pipelined grain launching to overlap queues (and hide latencies).
 
 ```C++
 /**
@@ -54,8 +54,8 @@ int
 main(void)
 {
 
-    int numElements = 1500000;
-    int numElementsPerGrain = 50000;
+    int numElements = 15000000;
+    int numElementsPerGrain = 500000;
     size_t size = numElements * sizeof(float);
 
     float *h_A; cudaMallocHost((void**)&h_A,size);
@@ -180,16 +180,17 @@ main(void)
     // run 100 times
     size_t nanoseconds=0;
     std::vector<double> de(3);
-    for(int i=0;i<100;i++)
+    constexpr int repeat = 250;
+    for(int i=0;i<repeat;i++)
     {
-    	nanoseconds += lb.run();
+    	nanoseconds += lb.run(true);
 
     }
 
 	for(auto v:de)
 		std::cout<<v<<" ";
 	std::cout<<std::endl;
-	std::cout<<nanoseconds/100.0<<"ns  ("<<((numElements*12.0/(nanoseconds/100.0)))<<"GB/s)"<<std::endl;
+	std::cout<<nanoseconds/(double)repeat<<"ns  ("<<((numElements*12.0/(nanoseconds/(double)repeat)))<<"GB/s)"<<std::endl;
 
 
     std::cout<<"??"<<std::endl;
@@ -205,6 +206,15 @@ main(void)
     	std::cout<<zz<<"% ";
     }
     std::cout<<std::endl;
+
+    for(int i=0;i<numElements;i++)
+    {
+    	if(h_A[i]+h_B[i]<h_C[i]-0.001f || h_A[i]+h_B[i]>h_C[i]+0.001f)
+    	{
+    		std::cout<<"ERROR!"<<std::endl;
+    		return 1;
+    	}
+    }
     cudaFreeHost(h_A);
     cudaFreeHost(h_B);
     cudaFreeHost(h_C);
@@ -214,3 +224,46 @@ main(void)
 
 
 ```
+
+output:
+
+```
+0 0 0 
+3.18283e+07ns  (5.65535GB/s)
+??
+0.840188 + 0.394383 = 1.23457
+0.359084 + 0.7904 = 1.14948
+0.13322 + 0.590877 = 0.724097
+0.191662 + 0.487925 = 0.679586
+0.0225955 + 0.286374 = 0.30897
+0.427484 + 0.386663 = 0.814146
+0.257601 + 0.838376 = 1.09598
+0.23368 + 0.483369 = 0.717049
+0.436181 + 0.883478 = 1.31966
+0.24532 + 0.665559 = 0.910879
+0.112266 + 0.41295 = 0.525217
+0.849061 + 0.718937 = 1.568
+0.46875 + 0.167666 = 0.636416
+0.135784 + 0.79809 = 0.933874
+0.628612 + 0.548775 = 1.17739
+0.384567 + 0.222167 = 0.606735
+0.32274 + 0.265794 = 0.588534
+0.0502425 + 0.36232 = 0.412563
+0.955184 + 0.523567 = 1.47875
+0.539564 + 0.2765 = 0.816064
+0.212554 + 0.0864721 = 0.299027
+0.231759 + 0.352527 = 0.584286
+0.351006 + 0.802613 = 1.15362
+0.569777 + 0.0815185 = 0.651295
+0.150883 + 0.402225 = 0.553108
+0.754437 + 0.0613455 = 0.815782
+0.381379 + 0.643216 = 1.02459
+0.580856 + 0.336609 = 0.917465
+0.36155 + 0.27649 = 0.638041
+0.937536 + 0.227747 = 1.16528
+work distribution to devices:
+30.1787% 47.7554% 22.0659% 
+
+```
+
+Pipelining enabled overlapping of copying operations and surpass one-way bandwidth of 4GB/s of the test system and reach 5.65 GB/s.
