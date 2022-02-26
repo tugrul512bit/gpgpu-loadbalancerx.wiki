@@ -84,12 +84,19 @@ Adding device instance to the load balancer instance:
 lb.addDevice(device);
 ```
 
-## Run the load balancer
+## Run the load balancer (optionally with 3-way concurrency by pipelining)
 
 ```C++
-size_t elapsedNanoSeconds = lb.run();
+bool pipelined = true;
+size_t elapsedNanoSeconds = lb.run(pipelined);
 // optionally check the current work distribution in percentages
 auto performances = lb.getRelativePerformancesOfDevices();
 for(auto p:performances)
     std::cout<<p<<"% "; 
 ```
+
+Results:
+
+![](https://github.com/tugrul512bit/gpgpu-loadbalancerx/blob/main/kepler_pipelining.png)
+
+![](https://github.com/tugrul512bit/gpgpu-loadbalancerx/blob/main/pascal_pipelining.png)
