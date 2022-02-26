@@ -88,7 +88,11 @@ lb.addDevice(device);
 
 ```C++
 bool pipelined = true;
-size_t elapsedNanoSeconds = lb.run(pipelined);
+for(int i=0;i<iterations;i++)
+{
+    size_t elapsedNanoSeconds = lb.run(pipelined); // every next iteration runs in less latency until it converges to optimum performance
+}
+
 // optionally check the current work distribution in percentages
 auto performances = lb.getRelativePerformancesOfDevices();
 for(auto p:performances)
