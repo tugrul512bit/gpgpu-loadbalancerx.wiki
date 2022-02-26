@@ -31,6 +31,7 @@ public:
 	int whichGpuComputedMeLastTime;
 
 	// just simulating a GPU's video-memory buffer
+        // gpu-id --> buffer
 	std::map<int,std::vector<float>> cudaInputDevice;
 	std::map<int,std::vector<float>> cudaOutputDevice;
 };
