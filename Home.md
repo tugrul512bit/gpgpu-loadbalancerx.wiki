@@ -57,7 +57,27 @@ auto grain = LoadBalanceLib::GrainOfWork<DeviceState, GrainState>(
 			lambdaFunctionForSynchronization
 );
 ```
+lambdaFunctionForInitialization function is called only when a grain is taken by a device for the first time. It is meant to initialize necessary buffers and other parts of algorithm for the grain (and device).
+
+lambdaFunctionFor(HostToDeviceCopy/Compute/DeviceToHostCopy) functions are called together always in same device. So it is enough to select the device-id in only one of them (such as picking integer 0 for the first cuda gpu in system using ```cudaSetDevice(id)```).
+
+lambdaFunctionForSynchronization is called last for each grain.
+
 Synchronization lambda must contain synchronization commands for current grain (to synchronize between host and selected device but not necessarily whole device, maybe only single stream of device)
+
+Without pipelining enabled (LoadBalancerX::run(p=false)), all grains are launched in parallel in breadth-first scheme. With pipelining enabled (LoadBalancerX::run(p=true)) and 3+ grains arriving at a device, all the grains of device are launched in 3-way concurrency scheme using pipelining:
+
+```
+I: copy input
+C: compute
+O: copy output
+
+tim0      time 1 time 2 time 3 time 4 time 5 time 6
+init all  I      I      I
+                 C      C      C
+                        O      O      O
+                                             sycnhronize all
+```
 
 All lambda functions given have to be this type:
 ```C++
