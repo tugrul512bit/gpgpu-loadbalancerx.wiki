@@ -262,8 +262,11 @@ output:
 0.36155 + 0.27649 = 0.638041
 0.937536 + 0.227747 = 1.16528
 work distribution to devices:
-30.1787% 47.7554% 22.0659% 
-
+30.1787% 47.7554% 22.0659%
+ ^             ^        ^      
+gt1030 gpu     |        |
+pcie 4x v2.0   |        k420 on pcie 4x v2.0
+               k420 on pcie 8x v2.0
 ```
 
 Pipelining enabled overlapping of copying operations and surpass one-way bandwidth of 4GB/s of the test system and reach 5.65 GB/s.
