@@ -15,3 +15,19 @@ When thousands of grains are computed concurrently in this way, sum of all time 
 Single asynchronous grain computation is more performance-aware per computation step than the batch-computation (LoadBalancerX::run()) but has higher API-overhead and no pipelining option. If a device pauses execution during single-grain async computation, it leaves only N-1 devices to complete other tasks in other queues while run() method can not continue before all devices finish their work.
 
 Each device in this computation mode is given a maximum of 25-element queue length which means total enqueue length of load balancer is ```(number of devices) * 25```. Adding same physical device in load balancer twice can improve kernel/data-copy overlapping behavior and increase total enqueue length but also increases grain resolution that means load-balancer requires hundreds of grains to distribute work efficiently.
+
+* GrainCache
+
+```LoadBalancerLib::GrainCache<typename DeviceState, typename GrainState>``` is a helper class for single-async-grain computation when user grains are required to remember all the device-buffer allocations once they are used again but change the init/input/compute/output/sync methods without creating a new grainstate nor device memory leak on device-side.
+
+```C++
+LoadBalanceLib::GrainCache<DeviceState, GrainState> cache;
+auto reUsedGrain = cache.getGrain(grainId, initLambda, inputLambda, computeLambda, outputLambda, syncLambda);
+auto reUsedGrain2 = cache.getGrain(grainId+1, initLambda, inputLambda, computeLambda, outputLambda, syncLambda);
+size_t syncId=lb.runSingleAsync( reUsedGrain );
+size_t syncId2=lb.runSingleAsync( reUsedGrain );
+... some CPU work while GPUs compute...
+// has to be in same order of runSingleAsync() calls
+lb.syncSingle(syncId);
+lb.syncSingle(syncId2);
+```
