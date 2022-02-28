@@ -1,8 +1,8 @@
-Sometimes program gets unknown pattern of workload. By pushing a single grain into load balancer by this method:
+Sometimes a program gets unknown pattern of workload. By pushing a single grain into load balancer by this method:
 
 ```size_t runSingleAsync(GrainOfWork<State, GrainState> grain);```
 
-enqueues the grain into a relatively less-loaded device (such as a graphics card consuming its own queue quicker than others) asynchronously and any repeated call to it adds new grains to the computational queue concurrently, assuming user defines input/compute/output methods of grain as asynchronous (similar to including cudaMemCpyAsync() function inside).
+user enqueues the grain into a relatively less-loaded device (such as a graphics card consuming its own queue quicker than others) asynchronously and any repeated call to it adds new grains to the computational queue concurrently, assuming user defines input/compute/output methods of grain as asynchronous (similar to including cudaMemCpyAsync() function inside).
 
 The method returns id value of dedicated device thread (zero-based). Then this value can be used to wait on the device to synchronize the grain's work:
 
@@ -16,7 +16,9 @@ Single asynchronous grain computation is more performance-aware per computation 
 
 Each device in this computation mode is given a maximum of 25-element queue length which means total enqueue length of load balancer is ```(number of devices) * 25```. Adding same physical device in load balancer twice can improve kernel/data-copy overlapping behavior and increase total enqueue length but also increases grain resolution that means load-balancer requires hundreds of grains to distribute work efficiently.
 
-* GrainCache
+**All ```syncSingle(size_t id);``` calls are required to be called in the same order of ``` runSingleAsync(GrainOfWork<State, GrainState> grain);``` calls (FIFO). Otherwise synchronizations are not awaited in proper order and cause undefined behavior.**
+
+## GrainCache
 
 ```LoadBalancerLib::GrainCache<typename DeviceState, typename GrainState>``` is a helper class for single-async-grain computation when user grains are required to remember all the device-buffer allocations once they are used again but change the init/input/compute/output/sync methods without creating a new grainstate nor device memory leak on device-side.
 
