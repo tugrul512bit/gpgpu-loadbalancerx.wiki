@@ -263,10 +263,15 @@ output:
 0.937536 + 0.227747 = 1.16528
 work distribution to devices:
 30.1787% 47.7554% 22.0659%
- ^             ^        ^      
+ ^             ^        ^    
+ |             |        |  
 gt1030 gpu     |        |
 pcie 4x v2.0   |        k420 on pcie 4x v2.0
+dual async     |
+copy engines   |
                k420 on pcie 8x v2.0
+
+motherboard splits single 16x v2.0 hub into two 8x lanes but gt1030 supports only 4x lanes
 ```
 
 Pipelining enabled overlapping of copying operations and surpass one-way bandwidth of 4GB/s of the test system and reach 5.65 GB/s.
