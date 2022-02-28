@@ -45,11 +45,15 @@ Grain cache can re-use a grain only after that grain is synchronized. User is re
     };
 
 LoadBalanceLib::GrainCache<DeviceState, GrainState> cache;
+
 auto reUsedGrain = cache.getGrain(grainId, initLambda, inputLambda, computeLambda, outputLambda, syncLambda);
 auto reUsedGrain2 = cache.getGrain(grainId+1, initLambda, inputLambda, computeLambda, outputLambda, syncLambda);
+
 size_t syncId=lb.runSingleAsync( reUsedGrain );
 size_t syncId2=lb.runSingleAsync( reUsedGrain2 );
+
 ... some CPU work while GPUs compute...
+
 // has to be in same order of runSingleAsync() calls
 lb.syncSingle(syncId);
 lb.syncSingle(syncId2);
