@@ -20,12 +20,35 @@ Each device in this computation mode is given a maximum of 25-element queue leng
 
 ```LoadBalancerLib::GrainCache<typename DeviceState, typename GrainState>``` is a helper class for single-async-grain computation when user grains are required to remember all the device-buffer allocations once they are used again but change the init/input/compute/output/sync methods without creating a new grainstate nor device memory leak on device-side.
 
+Grain cache can re-use a grain only after that grain is synchronized. User is responsible for keeping grain's internal data intact during copying operations within cache and outside of cache.
+
 ```C++
+    class GrainStateFields
+    {
+    public:
+    	SomeInternalState state;
+        ~GrainStateFields()
+        {
+           // free the memory only once, after the last instance of original object is out of scope
+        }
+    };
+
+    class GrainState
+    {
+    public:
+    	GrainState():fields(std::make_shared<GrainStateFields>()){}
+
+        // when cache returns a copy of GrainOfWork, both original and the cloned objects point to same GrainState field
+        // no memory leak
+        // no allocation overhead in re-use
+    	std::shared_ptr<GrainStateFields> fields;
+    };
+
 LoadBalanceLib::GrainCache<DeviceState, GrainState> cache;
 auto reUsedGrain = cache.getGrain(grainId, initLambda, inputLambda, computeLambda, outputLambda, syncLambda);
 auto reUsedGrain2 = cache.getGrain(grainId+1, initLambda, inputLambda, computeLambda, outputLambda, syncLambda);
 size_t syncId=lb.runSingleAsync( reUsedGrain );
-size_t syncId2=lb.runSingleAsync( reUsedGrain );
+size_t syncId2=lb.runSingleAsync( reUsedGrain2 );
 ... some CPU work while GPUs compute...
 // has to be in same order of runSingleAsync() calls
 lb.syncSingle(syncId);
